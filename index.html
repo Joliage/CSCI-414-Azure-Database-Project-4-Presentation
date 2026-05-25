@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSCI 414/514 — Platform Based Development · Project 4: Azure SQL Database</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+<style>
+:root {
+  --arctic: #82EEFD;
+  --arctic-deep: #2E9FC0;
+  --arctic-dark: #1F7E9A;
+  --arctic-deeper: #155C72;
+  --arctic-night: #08222B;
+  --arctic-light: #BFF4FF;
+  --arctic-pale: #DDF6FC;
+  --arctic-mist: #F0FCFF;
+  --paper: #FBFEFF;
+  --cream: #F2FBFD;
+  --ivory: #E4F2F5;
+  --ink: #112229;
+  --coral: #EF7A52;
+  --coral-deep: #C2542F;
+  --gold: #D8A23E;
+  --code-bg: #0C1E26;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; width: 100%; overflow: hidden; background: var(--arctic-night); font-family: 'Inter', sans-serif; color: var(--ink); }
+.deck { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.slide { position: absolute; inset: 0; background: var(--paper); opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0.45s ease; overflow-y: auto; overflow-x: hidden; padding: 50px 80px; display: flex; flex-direction: column; justify-content: flex-start; }
+.slide.active { opacity: 1; visibility: visible; }
+.slide::-webkit-scrollbar { width: 8px; }
+.slide::-webkit-scrollbar-track { background: transparent; }
+.slide::-webkit-scrollbar-thumb { background: var(--arctic-pale); border-radius: 4px; }
+
+.slide-number { position: fixed; bottom: 24px; right: 32px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--arctic-dark); letter-spacing: 0.18em; z-index: 100; background: rgba(251,254,255,0.95); padding: 6px 14px; border-radius: 2px; border: 1px solid var(--arctic-pale); }
+.progress { position: fixed; top: 0; left: 0; width: 100%; height: 3px; background: var(--arctic-mist); z-index: 99; }
+.progress-fill { height: 100%; background: var(--arctic-deep); width: 0; transition: width 0.3s; }
+.kbd-hint { position: fixed; bottom: 24px; left: 32px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--arctic-dark); letter-spacing: 0.15em; z-index: 100; background: rgba(251,254,255,0.95); padding: 6px 12px; border-radius: 2px; border: 1px solid var(--arctic-pale); }
+.kbd { display: inline-block; background: var(--arctic-deeper); color: var(--arctic-light); padding: 2px 6px; border-radius: 2px; font-size: 10px; margin: 0 2px; }
+
+.section-tag { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--arctic-dark); margin-bottom: 18px; padding-bottom: 8px; border-bottom: 1px solid var(--arctic-pale); }
+h1.slide-title { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 54px; line-height: 1.05; color: var(--arctic-deeper); letter-spacing: -0.02em; margin-bottom: 24px; }
+h2.slide-title { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 42px; line-height: 1.1; color: var(--arctic-deeper); letter-spacing: -0.015em; margin-bottom: 20px; }
+h3 { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 23px; color: var(--arctic-dark); margin: 16px 0 9px; }
+p, li { font-size: 17px; line-height: 1.6; color: var(--ink); max-width: 940px; font-weight: 400; }
+ul { list-style: none; margin: 12px 0; }
+ul li { position: relative; padding-left: 22px; margin-bottom: 8px; }
+ul li::before { content: ""; position: absolute; left: 0; top: 11px; width: 9px; height: 9px; background: var(--arctic); border: 1px solid var(--arctic-deep); border-radius: 2px; transform: rotate(45deg); }
+code.inline { font-family: 'JetBrains Mono', monospace; background: var(--arctic-mist); padding: 2px 7px; border-radius: 3px; font-size: 0.88em; color: var(--arctic-deeper); border: 1px solid var(--arctic-pale); }
+em { color: var(--arctic-dark); font-style: italic; }
+strong { color: var(--arctic-deeper); font-weight: 600; }
+
+.title-slide { background: radial-gradient(ellipse at 22% 80%, rgba(130,238,253,0.22) 0%, transparent 50%), radial-gradient(ellipse at 82% 18%, rgba(239,122,82,0.14) 0%, transparent 42%), linear-gradient(135deg, var(--arctic-night) 0%, var(--arctic-deeper) 62%, var(--arctic-dark) 100%); color: var(--paper); justify-content: space-between; position: relative; }
+.title-slide::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(130,238,253,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(130,238,253,0.05) 1px, transparent 1px); background-size: 54px 54px; pointer-events: none; }
+.title-slide .topbar, .title-slide .center, .title-slide .bottombar { position: relative; z-index: 2; }
+.title-slide .topbar { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(251,254,255,0.78); }
+.title-slide .topbar .brand { border-left: 2px solid var(--arctic); padding-left: 14px; }
+.title-slide .center { margin: auto 0; }
+.title-slide .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--arctic-light); margin-bottom: 24px; }
+.title-slide h1 { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 84px; line-height: 0.98; letter-spacing: -0.03em; margin-bottom: 26px; color: var(--paper); }
+.title-slide h1 .hl { color: var(--arctic); }
+.title-slide .subtitle { font-size: 22px; font-weight: 300; color: rgba(251,254,255,0.88); max-width: 800px; line-height: 1.45; }
+.title-slide .bottombar { display: flex; justify-content: space-between; align-items: flex-end; font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.15em; color: rgba(251,254,255,0.6); }
+.title-slide .meta-block { display: flex; flex-direction: column; gap: 4px; }
+.title-slide .meta-block .label { font-size: 10px; letter-spacing: 0.3em; color: rgba(251,254,255,0.55); text-transform: uppercase; }
+.title-slide .meta-block .value { font-family: 'Inter', sans-serif; font-size: 15px; color: var(--paper); font-weight: 500; }
+
+.stat-row { display: flex; gap: 40px; margin-top: 30px; position: relative; z-index: 2; }
+.stat-row .big-stat .num { font-family: 'Outfit', sans-serif; font-size: 46px; font-weight: 700; color: var(--arctic); line-height: 1; }
+.stat-row .big-stat .cap { font-size: 13px; color: rgba(251,254,255,0.72); margin-top: 6px; max-width: 200px; }
+
+.section-slide { background: radial-gradient(circle at 75% 60%, rgba(130,238,253,0.16) 0%, transparent 52%), linear-gradient(165deg, var(--arctic-night) 0%, var(--arctic-deeper) 100%); color: var(--paper); justify-content: center; align-items: flex-start; position: relative; }
+.section-slide::before { content: ""; position: absolute; top: 50%; right: 90px; width: 280px; height: 280px; border: 1px solid rgba(191,244,255,0.22); border-radius: 50%; transform: translateY(-50%); }
+.section-slide .section-num { font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: 0.4em; color: var(--arctic-light); margin-bottom: 30px; border-left: 2px solid var(--arctic-light); padding-left: 14px; position: relative; z-index: 2; }
+.section-slide h1 { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 76px; line-height: 1; letter-spacing: -0.03em; max-width: 940px; margin-bottom: 22px; position: relative; z-index: 2; color: var(--paper); }
+.section-slide h1 .hl { color: var(--arctic); }
+.section-slide .section-desc { font-size: 19px; font-weight: 300; color: rgba(251,254,255,0.82); max-width: 740px; line-height: 1.5; position: relative; z-index: 2; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 38px; flex: 1; }
+.two-col-uneven { display: grid; grid-template-columns: 1.1fr 1fr; gap: 38px; flex: 1; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; flex: 1; }
+.col-text-only { max-width: 1000px; }
+
+.code-wrap { background: var(--code-bg); border-radius: 6px; position: relative; overflow: hidden; margin: 14px 0; box-shadow: 0 4px 18px rgba(8,34,43,0.22); }
+.code-wrap .code-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: rgba(0,0,0,0.28); border-bottom: 1px solid rgba(130,238,253,0.14); font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; color: var(--arctic-pale); }
+.code-wrap .code-header .dot-group { display: flex; gap: 6px; }
+.code-wrap .code-header .dot { width: 10px; height: 10px; border-radius: 50%; opacity: 0.9; }
+.code-wrap .code-header .dot:nth-child(1) { background: #82EEFD; }
+.code-wrap .code-header .dot:nth-child(2) { background: #D8A23E; }
+.code-wrap .code-header .dot:nth-child(3) { background: #EF7A52; }
+.code-wrap pre { margin: 0; padding: 16px 18px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.55; overflow-x: auto; max-height: 380px; background: transparent; }
+.code-wrap pre code { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: transparent; }
+
+.callout { background: linear-gradient(135deg, var(--arctic-mist) 0%, var(--cream) 100%); border-left: 3px solid var(--coral); padding: 18px 22px; margin: 18px 0; border-radius: 0 4px 4px 0; max-width: 940px; }
+.callout .callout-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: var(--coral-deep); text-transform: uppercase; margin-bottom: 6px; }
+.callout p { font-size: 16px; line-height: 1.55; color: var(--arctic-deeper); }
+
+.styled-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; background: var(--paper); border: 1px solid var(--arctic-pale); }
+.styled-table thead { background: var(--arctic-deeper); color: var(--paper); }
+.styled-table th { padding: 10px 12px; text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.1em; font-weight: 500; text-transform: uppercase; }
+.styled-table td { padding: 9px 12px; border-bottom: 1px solid var(--arctic-pale); color: var(--ink); }
+.styled-table tbody tr:hover { background: var(--arctic-mist); }
+.styled-table tbody tr:nth-child(even) { background: rgba(221,246,252,0.4); }
+.styled-table .feature-name { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--arctic-dark); font-weight: 500; }
+
+.stat-card { background: var(--paper); border: 1px solid var(--arctic-pale); padding: 18px 20px; border-radius: 4px; position: relative; overflow: hidden; }
+.stat-card::before { content: ""; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--arctic-deep); }
+.stat-card.coral::before { background: var(--coral); }
+.stat-card.gold::before { background: var(--gold); }
+.stat-card .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.25em; color: var(--arctic-dark); text-transform: uppercase; margin-bottom: 8px; }
+.stat-card .stat-value { font-family: 'Outfit', sans-serif; font-size: 34px; font-weight: 700; color: var(--arctic-deeper); line-height: 1; }
+.stat-card .stat-sub { font-size: 12px; color: var(--arctic-dark); margin-top: 4px; }
+
+.viz-frame { background: var(--paper); border: 1px solid var(--arctic-pale); border-radius: 6px; padding: 18px 22px; margin: 12px 0; }
+.viz-frame .viz-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.2em; color: var(--arctic-dark); text-transform: uppercase; margin-bottom: 10px; text-align: center; }
+.viz-frame .viz-svg { width: 100%; height: auto; display: block; }
+
+.tag-pill { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.06em; background: var(--arctic-mist); color: var(--arctic-deeper); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--arctic-pale); margin: 4px 6px 4px 0; }
+
+.nav-controls { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 100; background: rgba(251,254,255,0.96); padding: 8px 14px; border-radius: 4px; border: 1px solid var(--arctic-pale); box-shadow: 0 2px 10px rgba(8,34,43,0.12); }
+.nav-btn { background: var(--arctic-deeper); color: var(--paper); border: none; width: 32px; height: 32px; border-radius: 3px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500; transition: background 0.2s; }
+.nav-btn:hover { background: var(--arctic-dark); }
+.nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.closing-slide { background: radial-gradient(circle at 50% 32%, rgba(130,238,253,0.18) 0%, transparent 52%), linear-gradient(160deg, var(--arctic-night) 0%, var(--arctic-deeper) 100%); color: var(--paper); justify-content: center; align-items: center; text-align: center; }
+.closing-slide h1 { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 104px; letter-spacing: -0.03em; margin-bottom: 30px; color: var(--paper); }
+.closing-slide h1 .hl { color: var(--arctic); }
+.closing-slide .closing-tag { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.4em; color: var(--arctic-light); text-transform: uppercase; margin-bottom: 28px; }
+.closing-slide .closing-meta { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.2em; color: rgba(251,254,255,0.6); margin-top: 40px; }
+
+.note { font-size: 14px; color: var(--arctic-dark); font-style: italic; margin-top: 10px; }
+
+/* INTERACTIVE RUNNABLE CELLS */
+.run-cell { background: var(--code-bg); border-radius: 6px; overflow: hidden; margin: 14px 0; box-shadow: 0 4px 18px rgba(8,34,43,0.22); border: 1px solid rgba(130,238,253,0.10); }
+.run-cell .run-bar { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; background: rgba(0,0,0,0.30); border-bottom: 1px solid rgba(130,238,253,0.12); font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; color: var(--arctic-pale); }
+.run-cell .run-bar .run-file { display: flex; align-items: center; gap: 8px; }
+.run-cell .run-bar .run-file .dot-group { display: flex; gap: 6px; }
+.run-cell .run-bar .run-file .dot { width: 10px; height: 10px; border-radius: 50%; }
+.run-cell .run-bar .run-file .dot:nth-child(1) { background: #82EEFD; }
+.run-cell .run-bar .run-file .dot:nth-child(2) { background: #D8A23E; }
+.run-cell .run-bar .run-file .dot:nth-child(3) { background: #EF7A52; }
+.run-btn { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; background: var(--arctic); color: var(--arctic-night); border: none; border-radius: 4px; padding: 6px 16px; cursor: pointer; transition: background 0.15s, opacity 0.15s; text-transform: uppercase; }
+.run-btn:hover { background: var(--arctic-light); }
+.run-btn:disabled { opacity: 0.45; cursor: progress; }
+.run-code { width: 100%; box-sizing: border-box; background: var(--code-bg); color: #DEF4F9; border: none; outline: none; resize: vertical; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.55; padding: 14px 18px; tab-size: 2; caret-color: var(--arctic); display: block; }
+.run-code:focus { background: #10262f; }
+.run-out { border-top: 1px solid rgba(130,238,253,0.12); background: #081820; padding: 12px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; color: #CDEEF5; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+.run-out.run-error { color: #FFAE9E; }
+.run-out .run-status { color: #5e8a96; font-style: italic; }
+.run-out table { border-collapse: collapse; width: 100%; font-size: 11.5px; white-space: normal; }
+.run-out th { background: var(--arctic-deeper); color: #fff; text-align: left; padding: 5px 9px; border: 1px solid #1c4250; position: sticky; top: 0; }
+.run-out td { padding: 4px 9px; border: 1px solid #173742; color: #CDEEF5; }
+.run-out tr:nth-child(even) td { background: rgba(130,238,253,0.04); }
+.run-hint { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #5e8a96; margin-top: 8px; letter-spacing: 0.04em; }
+.run-hint b { color: var(--arctic-dark); font-weight: 600; }
+
+@media (max-height: 800px) {
+  .slide { padding: 36px 60px; }
+  h1.slide-title { font-size: 42px; margin-bottom: 20px; }
+  h2.slide-title { font-size: 34px; margin-bottom: 16px; }
+  .title-slide h1 { font-size: 64px; }
+  .section-slide h1 { font-size: 58px; }
+  .closing-slide h1 { font-size: 80px; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+<div class="slide-number" id="slideNumber">01 / 24</div>
+<div class="kbd-hint">USE <span class="kbd">←</span> <span class="kbd">→</span> TO NAVIGATE</div>
+
+<div class="deck" id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide title-slide active">
+  <div class="topbar">
+    <div class="brand">CSCI 414/514 · PLATFORM BASED DEVELOPMENT</div>
+    <div>ST. CLOUD STATE UNIVERSITY · SPRING 2022</div>
+  </div>
+  <div class="center">
+    <div class="eyebrow">Project 4 — Azure SQL Database</div>
+    <h1>A database<br>in the <span class="hl">cloud.</span></h1>
+    <p class="subtitle">Provision a SQL Server database on Azure, build a <code>customers</code> table, and put your own name in row one — then run the very same SQL live, right inside the slides.</p>
+    <div class="stat-row">
+      <div class="big-stat"><div class="num">1</div><div class="cap">cloud database — BambaraDB</div></div>
+      <div class="big-stat"><div class="num">9</div><div class="cap">columns in the customers table</div></div>
+      <div class="big-stat"><div class="num">4</div><div class="cap">live SQL cells you can run &amp; edit</div></div>
+    </div>
+  </div>
+  <div class="bottombar">
+    <div class="meta-block"><span class="label">Author</span><span class="value">Naomie Bambara</span></div>
+    <div class="meta-block"><span class="label">Platform</span><span class="value">Azure · SQL Server 2019 · Azure Data Studio</span></div>
+    <div class="meta-block"><span class="label">Live Engine</span><span class="value">SQLite (sql.js) in-browser</span></div>
+  </div>
+</section>
+
+<!-- 2 ASSIGNMENT -->
+<section class="slide">
+  <span class="section-tag">The Assignment</span>
+  <h1 class="slide-title">Build a cloud database</h1>
+  <div class="col-text-only">
+    <p style="font-size:20px; margin-bottom:16px;">Stand up a <strong>SQL Server database on Microsoft Azure</strong>, named after yourself, then create a <code class="inline">customers</code> table and insert a record carrying <strong>your full name</strong> — proving the database is live and yours.</p>
+    <p style="font-size:17px;">It's a tour of the full cloud-database workflow: provision the server, connect a client, define a schema, load data, and query it back.</p>
+  </div>
+  <div class="callout">
+    <div class="callout-label">Why it runs here</div>
+    <p>The server lives on Azure, but the <em>SQL itself</em> is standard — so every <code class="inline">CREATE</code>, <code class="inline">INSERT</code>, and <code class="inline">SELECT</code> in this deck runs live on an in-browser SQLite engine seeded with the same customer data. Press <strong>Run</strong> and see real results.</p>
+  </div>
+</section>
+
+<!-- 3 THE FOUR PARTS -->
+<section class="slide">
+  <span class="section-tag">Overview</span>
+  <h2 class="slide-title">The project in four parts</h2>
+  <div class="two-col">
+    <div>
+      <ul>
+        <li><strong>Part I</strong> — Watch the setup walkthrough.</li>
+        <li><strong>Part II</strong> — Provision an Azure database named with your last name.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><strong>Part III</strong> — Create a <code class="inline">customers</code> table; put your full name in it.</li>
+        <li><strong>Part IV</strong> — Screenshot the database showing your name, and submit.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout">
+    <div class="callout-label">The destination</div>
+    <p>A working <code class="inline">BambaraDB</code> on SQL Server with a customers table whose very first row reads <strong>Naomie Bambara</strong>.</p>
+  </div>
+</section>
+
+<!-- 4 HOW DECK RUNS -->
+<section class="slide">
+  <span class="section-tag">How this deck works</span>
+  <h2 class="slide-title">The SQL runs — right here</h2>
+  <div class="two-col">
+    <div>
+      <p>Wherever you see a <strong>Run</strong> button, the SQL executes live in your browser against a seeded copy of the customers table.</p>
+      <ul>
+        <li>The engine is <code class="inline">sql.js</code> — SQLite compiled to WebAssembly.</li>
+        <li>The table and rows load automatically on the first Run (~1 second).</li>
+        <li>Every cell is editable — change the query, press Run again.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="callout">
+        <div class="callout-label">Azure → SQLite</div>
+        <p>The project ran on SQL Server in Azure. The SQL here is the same standard <code class="inline">CREATE TABLE</code> / <code class="inline">INSERT</code> / <code class="inline">SELECT</code> — only the hosting differs. The language is identical.</p>
+      </div>
+      <p class="note">Press Run, or focus a cell and hit Ctrl/Cmd + Enter.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 SECTION: AZURE -->
+<section class="slide section-slide">
+  <div class="section-num">PART 01 / 03</div>
+  <h1>Into the<br><span class="hl">cloud.</span></h1>
+  <p class="section-desc">Provision SQL Server on an Azure virtual machine, then connect to it with Azure Data Studio — the infrastructure beneath the data.</p>
+</section>
+
+<!-- 6 AZURE SETUP -->
+<section class="slide">
+  <span class="section-tag">Part II · Provisioning</span>
+  <h2 class="slide-title">Standing up the server</h2>
+  <div class="viz-frame">
+    <div class="viz-title">Azure VM → install SQL Server 2019 → name the instance → connect</div>
+    <svg class="viz-svg" viewBox="0 0 900 120" style="max-width:880px; margin:0 auto; display:block;" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#1F7E9A"/></marker></defs>
+      <g font-family="Outfit" font-size="13" font-weight="600">
+        <rect x="14" y="42" width="150" height="44" rx="6" fill="#F0FCFF" stroke="#2E9FC0" stroke-width="1.5"/>
+        <text x="89" y="69" text-anchor="middle" fill="#155C72">Azure VM</text>
+        <rect x="208" y="42" width="180" height="44" rx="6" fill="#F0FCFF" stroke="#2E9FC0" stroke-width="1.5"/>
+        <text x="298" y="69" text-anchor="middle" fill="#155C72">install SQL Server</text>
+        <rect x="432" y="42" width="180" height="44" rx="6" fill="#F0FCFF" stroke="#2E9FC0" stroke-width="1.5"/>
+        <text x="522" y="69" text-anchor="middle" fill="#155C72">name the instance</text>
+        <rect x="656" y="42" width="230" height="44" rx="6" fill="#82EEFD" stroke="#1F7E9A" stroke-width="1.5"/>
+        <text x="771" y="69" text-anchor="middle" fill="#08222B">connect (Azure Data Studio)</text>
+      </g>
+      <g stroke="#1F7E9A" stroke-width="1.5" marker-end="url(#ar)">
+        <line x1="164" y1="64" x2="206" y2="64"/>
+        <line x1="388" y1="64" x2="430" y2="64"/>
+        <line x1="612" y1="64" x2="654" y2="64"/>
+      </g>
+    </svg>
+  </div>
+  <p>SQL Server 2019 is installed on the Azure machine with a named instance, Windows authentication, and the database engine + Python/Java features. The server name comes from the instance's <code class="inline">ERRORLOG</code>.</p>
+</section>
+
+<!-- 7 CONNECT -->
+<section class="slide">
+  <span class="section-tag">Part II · Connecting</span>
+  <h2 class="slide-title">Connecting with Azure Data Studio</h2>
+  <div class="two-col">
+    <div>
+      <p>Azure Data Studio is the cross-platform client used to talk to the server. A connection needs four things:</p>
+      <ul>
+        <li><strong>Connection type:</strong> Microsoft SQL Server</li>
+        <li><strong>Server:</strong> the instance name from ERRORLOG</li>
+        <li><strong>Authentication:</strong> Windows Authentication</li>
+        <li><strong>Database:</strong> master (to start)</li>
+      </ul>
+    </div>
+    <div>
+      <div class="callout">
+        <div class="callout-label">Once connected</div>
+        <p>The Servers panel shows the instance, its databases, and every table — and you can open a new query window to run T-SQL against <code class="inline">BambaraDB</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 CREATE DATABASE -->
+<section class="slide">
+  <span class="section-tag">Part II · Create the database</span>
+  <h2 class="slide-title">Creating <code>BambaraDB</code></h2>
+  <div class="code-wrap">
+    <div class="code-header"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>create_database.sql (T-SQL)</span></div>
+<pre><code class="language-sql">IF NOT EXISTS (
+    SELECT name FROM sys.databases
+    WHERE name = N'BambaraDB'
+)
+    CREATE DATABASE [BambaraDB];
+GO
+
+USE BambaraDB;
+GO
+-- the database is now ready for tables</code></pre>
+  </div>
+  <p>The database is named after the author. With it created and selected, the next step is the <code class="inline">customers</code> table — which we can build and query live.</p>
+</section>
+
+<!-- 9 SECTION: TABLE -->
+<section class="slide section-slide">
+  <div class="section-num">PART 02 / 03</div>
+  <h1>The customers<br><span class="hl">table.</span></h1>
+  <p class="section-desc">Define the schema, insert your name as the very first customer, and read it back — the heart of the deliverable.</p>
+</section>
+
+<!-- 10 SCHEMA -->
+<section class="slide">
+  <span class="section-tag">Part III · Schema</span>
+  <h2 class="slide-title">The customers table schema</h2>
+  <table class="styled-table">
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="feature-name">customer_id</td><td>INT IDENTITY</td><td>Primary key, auto-increments</td></tr>
+      <tr><td class="feature-name">first_name</td><td>VARCHAR(255)</td><td>NOT NULL</td></tr>
+      <tr><td class="feature-name">last_name</td><td>VARCHAR(255)</td><td>NOT NULL</td></tr>
+      <tr><td class="feature-name">phone</td><td>VARCHAR(25)</td><td>Nullable</td></tr>
+      <tr><td class="feature-name">email</td><td>VARCHAR(255)</td><td>NOT NULL</td></tr>
+      <tr><td class="feature-name">street / city / state / zip_code</td><td>VARCHAR</td><td>Mailing address</td></tr>
+    </tbody>
+  </table>
+  <p class="note">This is the BikeStores <code class="inline">sales.customers</code> schema — the same structure, now hosting the author's record.</p>
+</section>
+
+<!-- 11 LIVE: BUILD TABLE -->
+<section class="slide">
+  <span class="section-tag">Part III · Live · SQL</span>
+  <h2 class="slide-title">Build the table &amp; insert your name</h2>
+  <p style="margin-bottom:8px;">The whole deliverable in one runnable cell: create the table, insert your record, read it back. Re-runnable.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>create_customers.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">DROP TABLE IF EXISTS customers_demo;
+
+CREATE TABLE customers_demo (
+  customer_id INTEGER PRIMARY KEY,
+  first_name  TEXT NOT NULL,
+  last_name   TEXT NOT NULL,
+  phone       TEXT,
+  email       TEXT NOT NULL,
+  city        TEXT,
+  state       TEXT
+);
+
+INSERT INTO customers_demo (customer_id, first_name, last_name, phone, email, city, state)
+VALUES (1, 'Naomie', 'Bambara', NULL, 'bambara@yahoo.com', 'Saint Cloud', 'NY');
+
+SELECT * FROM customers_demo;</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">This is Part III — your name in row one. Add another <code class="inline">INSERT</code> for a friend and Run again.</p>
+</section>
+
+<!-- 12 THE DATA -->
+<section class="slide">
+  <span class="section-tag">Part III · The data</span>
+  <h2 class="slide-title">The full customer list</h2>
+  <table class="styled-table">
+    <thead><tr><th>ID</th><th>First</th><th>Last</th><th>City</th><th>State</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Naomie</td><td class="feature-name">Bambara</td><td>Saint Cloud</td><td>NY</td></tr>
+      <tr><td>2</td><td>Kasha</td><td>Todd</td><td>Campbell</td><td>CA</td></tr>
+      <tr><td>3</td><td>Tameka</td><td>Fisher</td><td>Redondo Beach</td><td>CA</td></tr>
+      <tr><td>4</td><td>Daryl</td><td>Spence</td><td>Uniondale</td><td>NY</td></tr>
+      <tr><td>5</td><td>Charolette</td><td>Rice</td><td>Sacramento</td><td>CA</td></tr>
+      <tr><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td></tr>
+      <tr><td>15</td><td>Linnie</td><td>Branch</td><td>Plattsburgh</td><td>NY</td></tr>
+    </tbody>
+  </table>
+  <p class="note">15 customers seeded in the live engine — with the author as customer #1, exactly as in the submitted screenshot.</p>
+</section>
+
+<!-- 13 LIVE: SELECT ALL -->
+<section class="slide">
+  <span class="section-tag">Part IV · Live · SQL</span>
+  <h2 class="slide-title">Display the table — live</h2>
+  <p style="margin-bottom:8px;">The query behind the Part IV screenshot: read the customers back from the database.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>select_all.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">SELECT customer_id, first_name, last_name, email, city, state, zip_code
+FROM customers
+ORDER BY customer_id;</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">Try <b>WHERE state = 'NY'</b>, or <b>ORDER BY last_name</b> to re-sort the list.</p>
+</section>
+
+<!-- 14 LIVE: FIND NAME -->
+<section class="slide">
+  <span class="section-tag">Part IV · Live · SQL</span>
+  <h2 class="slide-title">Find your name — live</h2>
+  <p style="margin-bottom:8px;">The proof the database is yours: select the row carrying your name.</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>find_name.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">SELECT customer_id, first_name, last_name, city, state, zip_code
+FROM customers
+WHERE last_name = 'Bambara';</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">One row, customer_id 1 — the author. Change the name to find any other customer.</p>
+</section>
+
+<!-- 15 LIVE: ANALYTICS -->
+<section class="slide">
+  <span class="section-tag">Bonus · Live · SQL</span>
+  <h2 class="slide-title">Ask the data a question</h2>
+  <p style="margin-bottom:8px;">Once data is in a real table, analytics are one query away — how many customers per state?</p>
+  <div class="run-cell" data-lang="sql">
+    <div class="run-bar"><div class="run-file"><div class="dot-group"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>by_state.sql &middot; SQLite</span></div><button class="run-btn">&#9658; Run</button></div>
+    <textarea class="run-code" spellcheck="false">SELECT state,
+       COUNT(*) AS num_customers
+FROM customers
+GROUP BY state
+ORDER BY num_customers DESC;</textarea>
+    <div class="run-out" hidden></div>
+  </div>
+  <p class="run-hint">A <code class="inline">GROUP BY</code> turns 15 rows into a per-state summary — the payoff of putting data in a database.</p>
+</section>
+
+<!-- 16 PIPELINE -->
+<section class="slide">
+  <span class="section-tag">The Whole Pipeline</span>
+  <h2 class="slide-title">From cloud VM to query result</h2>
+  <div class="viz-frame">
+    <div class="viz-title">provision → connect → CREATE DATABASE → CREATE TABLE → INSERT → SELECT</div>
+    <svg class="viz-svg" viewBox="0 0 900 120" style="max-width:880px; margin:0 auto; display:block;" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#1F7E9A"/></marker></defs>
+      <g font-family="Outfit" font-size="12" font-weight="600">
+        <rect x="8" y="44" width="100" height="42" rx="5" fill="#F0FCFF" stroke="#2E9FC0" stroke-width="1.5"/>
+        <text x="58" y="69" text-anchor="middle" fill="#155C72">provision</text>
+        <rect x="142" y="44" width="100" height="42" rx="5" fill="#F0FCFF" stroke="#2E9FC0" stroke-width="1.5"/>
+        <text x="192" y="69" text-anchor="middle" fill="#155C72">connect</text>
+        <rect x="276" y="44" width="138" height="42" rx="5" fill="#F0FCFF" stroke="#2E9FC0" stroke-width="1.5"/>
+        <text x="345" y="69" text-anchor="middle" fill="#155C72">CREATE DB</text>
+        <rect x="448" y="44" width="138" height="42" rx="5" fill="#F0FCFF" stroke="#2E9FC0" stroke-width="1.5"/>
+        <text x="517" y="69" text-anchor="middle" fill="#155C72">CREATE TABLE</text>
+        <rect x="620" y="44" width="110" height="42" rx="5" fill="#F0FCFF" stroke="#2E9FC0" stroke-width="1.5"/>
+        <text x="675" y="69" text-anchor="middle" fill="#155C72">INSERT</text>
+        <rect x="764" y="44" width="124" height="42" rx="5" fill="#82EEFD" stroke="#1F7E9A" stroke-width="1.5"/>
+        <text x="826" y="69" text-anchor="middle" fill="#08222B">SELECT</text>
+      </g>
+      <g stroke="#1F7E9A" stroke-width="1.5" marker-end="url(#ar2)">
+        <line x1="108" y1="65" x2="140" y2="65"/>
+        <line x1="242" y1="65" x2="274" y2="65"/>
+        <line x1="414" y1="65" x2="446" y2="65"/>
+        <line x1="586" y1="65" x2="618" y2="65"/>
+        <line x1="730" y1="65" x2="762" y2="65"/>
+      </g>
+    </svg>
+  </div>
+  <p>The first two stages are cloud infrastructure; the last four are pure SQL — and those four are exactly what runs live in this deck.</p>
+</section>
+
+<!-- 17 AZURE VS SQLITE -->
+<section class="slide">
+  <span class="section-tag">Note · Engines</span>
+  <h2 class="slide-title">Azure SQL Server vs the live engine</h2>
+  <table class="styled-table">
+    <thead><tr><th>Aspect</th><th>SQL Server on Azure (the project)</th><th>SQLite (this deck)</th></tr></thead>
+    <tbody>
+      <tr><td>Hosting</td><td>Azure VM, installed &amp; configured</td><td>WebAssembly in the browser</td></tr>
+      <tr><td>Client</td><td>Azure Data Studio</td><td>This slide's Run button</td></tr>
+      <tr><td>Auto key</td><td><code class="inline">INT IDENTITY(1,1)</code></td><td><code class="inline">INTEGER PRIMARY KEY</code></td></tr>
+      <tr><td>CREATE / INSERT / SELECT</td><td>Standard SQL</td><td><strong>Identical</strong></td></tr>
+      <tr><td>Setup time</td><td>An install &amp; config session</td><td>~1 second</td></tr>
+    </tbody>
+  </table>
+  <p class="note">The data-definition and query language is the same; only the auto-increment keyword and the hosting differ.</p>
+</section>
+
+<!-- 18 CHALLENGES -->
+<section class="slide">
+  <span class="section-tag">Reflection · Challenges</span>
+  <h2 class="slide-title">What was tricky</h2>
+  <ul>
+    <li><strong>Finding the server name</strong> — it isn't obvious; you read it out of the instance's <code class="inline">ERRORLOG</code> file before you can connect.</li>
+    <li><strong>The install wizard</strong> — many screens (features, instance name, Java/Python, authentication) each had to be set correctly.</li>
+    <li><strong>Authentication</strong> — choosing Windows Authentication and adding the current user as an administrator.</li>
+    <li><strong>Selecting the right database</strong> — connecting to <code class="inline">master</code> first, then switching to <code class="inline">BambaraDB</code> to run the table SQL.</li>
+  </ul>
+</section>
+
+<!-- 19 WHAT I LEARNED -->
+<section class="slide">
+  <span class="section-tag">Reflection · Lessons</span>
+  <h2 class="slide-title">What I learned</h2>
+  <div class="two-col">
+    <div>
+      <h3>Cloud is just a remote machine</h3>
+      <p>An Azure VM runs the same SQL Server you'd install locally — the cloud is mostly about where the machine lives.</p>
+      <h3>Setup is half the work</h3>
+      <p>Provisioning and connecting took more effort than the SQL itself — infrastructure is a real skill.</p>
+    </div>
+    <div>
+      <h3>SQL is portable</h3>
+      <p>The CREATE / INSERT / SELECT I wrote on Azure runs unchanged on a tiny in-browser engine.</p>
+      <h3>Identity columns</h3>
+      <p><code class="inline">INT IDENTITY</code> auto-numbers each new customer — so the author naturally lands in row one.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 20 DELIVERABLES -->
+<section class="slide">
+  <span class="section-tag">Deliverables</span>
+  <h2 class="slide-title">What was submitted</h2>
+  <table class="styled-table">
+    <thead><tr><th>Part</th><th>Deliverable</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>II</td><td>Azure database provisioned (BambaraDB)</td><td class="feature-name">connection screenshot</td></tr>
+      <tr><td>III</td><td>customers table with the author's record</td><td class="feature-name">SQL + results</td></tr>
+      <tr><td>IV</td><td>Screenshot showing the name &amp; last name</td><td class="feature-name">YourName.jpg</td></tr>
+    </tbody>
+  </table>
+  <p class="note">The customers table displaying "Naomie Bambara" as customer #1 is the graded proof of a working cloud database.</p>
+</section>
+
+<!-- 21 RECAP -->
+<section class="slide">
+  <span class="section-tag">Recap</span>
+  <h2 class="slide-title">The project in one slide</h2>
+  <div class="two-col">
+    <div>
+      <h3 style="color:var(--coral-deep)">What was built</h3>
+      <p>A SQL Server database hosted on Azure, with a customers table whose first row carries the author's full name.</p>
+      <h3 style="color:var(--coral-deep)">What it demonstrates</h3>
+      <p>The end-to-end cloud-database workflow: provision, connect, define, populate, and query.</p>
+    </div>
+    <div>
+      <h3 style="color:var(--coral-deep)">What's runnable</h3>
+      <p>Four live SQL cells — build the table, display it, find your name, and summarize by state.</p>
+      <h3 style="color:var(--coral-deep)">The takeaway</h3>
+      <p>The cloud handles <em>where</em> the database runs; SQL is still how you talk to it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 22 KEY TAKEAWAYS -->
+<section class="slide">
+  <span class="section-tag">Key Takeaways</span>
+  <h2 class="slide-title">Three things worth remembering</h2>
+  <div class="three-col">
+    <div class="stat-card"><div class="stat-label">Takeaway 01</div><h3 style="margin:4px 0 8px;">Provision, then query</h3><p style="font-size:15px;">Standing up the server is infrastructure; the SQL comes after — and is portable.</p></div>
+    <div class="stat-card coral"><div class="stat-label">Takeaway 02</div><h3 style="margin:4px 0 8px;">Schema first</h3><p style="font-size:15px;">A clear <code class="inline">CREATE TABLE</code> defines the shape every later row must fit.</p></div>
+    <div class="stat-card gold"><div class="stat-label">Takeaway 03</div><h3 style="margin:4px 0 8px;">Data makes it real</h3><p style="font-size:15px;">A table only proves itself once a <code class="inline">SELECT</code> reads your row back.</p></div>
+  </div>
+</section>
+
+<!-- 23 REFERENCES -->
+<section class="slide">
+  <span class="section-tag">References</span>
+  <h2 class="slide-title">Sources</h2>
+  <ul style="font-size:16px;">
+    <li><strong>Microsoft.</strong> SQL Server 2019 &amp; Azure Data Studio — install and connection workflow.</li>
+    <li><strong>SQL Server Tutorial.</strong> "BikeStores Sample Database." sqlservertutorial.net — the customers table schema.</li>
+    <li><strong>Microsoft Docs.</strong> CREATE DATABASE / CREATE TABLE / INSERT (Transact-SQL).</li>
+    <li><strong>Project brief &amp; Azure setup guide</strong> by Sam Espana, CSCI 414/514 Platform Based Development, St. Cloud State University.</li>
+    <li><strong>Live engine:</strong> sql.js — SQLite compiled to WebAssembly.</li>
+  </ul>
+</section>
+
+<!-- 24 CLOSING -->
+<section class="slide closing-slide">
+  <div class="closing-tag">End of Presentation</div>
+  <h1>Thank <span class="hl">you.</span></h1>
+  <p style="font-size:22px; max-width:720px; color:rgba(251,254,255,0.85);">Every SQL cell is live — build the table, query it, and find your name in the cloud.</p>
+  <div class="closing-meta">CSCI 414/514 · Platform Based Development · Project 4 · Naomie Bambara</div>
+</section>
+
+</div>
+
+<div class="nav-controls">
+  <button class="nav-btn" id="prevBtn" title="Previous slide">‹</button>
+  <button class="nav-btn" id="nextBtn" title="Next slide">›</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+
+<!-- ============ LIVE SQL RUNTIME (sql.js, lazy-loaded on first Run) ============ -->
+<script>
+(function () {
+  const SEED_SQL = `
+CREATE TABLE customers (
+  customer_id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT, phone TEXT,
+  email TEXT, street TEXT, city TEXT, state TEXT, zip_code TEXT);
+INSERT INTO customers VALUES
+ (1,'Naomie','Bambara',NULL,'bambara@yahoo.com','9273 Thorne Ave.','Saint Cloud','NY','56301'),
+ (2,'Kasha','Todd',NULL,'kasha.todd@yahoo.com','910 Vine Street','Campbell','CA','95008'),
+ (3,'Tameka','Fisher',NULL,'tameka.fisher@aol.com','769C Honey Creek St.','Redondo Beach','CA','90278'),
+ (4,'Daryl','Spence',NULL,'daryl.spence@aol.com','988 Pearl Lane','Uniondale','NY','11553'),
+ (5,'Charolette','Rice','(916) 381-6003','charolette.rice@msn.com','107 River Dr.','Sacramento','CA','95820'),
+ (6,'Lyndsey','Bean',NULL,'lyndsey.bean@hotmail.com','769 West Road','Fairport','NY','14450'),
+ (7,'Latasha','Hays','(716) 986-3359','latasha.hays@hotmail.com','7014 Manor Station Rd.','Buffalo','NY','14215'),
+ (8,'Jacquline','Duncan',NULL,'jacquline.duncan@yahoo.com','15 Brown St.','Jackson Heights','NY','11372'),
+ (9,'Genoveva','Baldwin',NULL,'genoveva.baldwin@msn.com','8550 Spruce Drive','Port Washington','NY','11050'),
+ (10,'Pamelia','Newman',NULL,'pamelia.newman@gmail.com','476 Chestnut Ave.','Monroe','NY','10950'),
+ (11,'Deshawn','Mendoza',NULL,'deshawn.mendoza@yahoo.com','8790 Cobblestone Street','Monsey','NY','10952'),
+ (12,'Robby','Sykes','(516) 583-7761','robby.sykes@hotmail.com','486 Rock Maple Street','Hempstead','NY','11550'),
+ (13,'Lashawn','Ortiz',NULL,'lashawn.ortiz@msn.com','27 Washington Rd.','Longview','TX','75604'),
+ (14,'Garry','Espinoza',NULL,'garry.espinoza@hotmail.com','7858 Rockaway Court','Forney','TX','75126'),
+ (15,'Linnie','Branch',NULL,'linnie.branch@gmail.com','314 South Columbia Ave.','Plattsburgh','NY','12901');
+`;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Could not load ' + src + ' (check your internet connection).'));
+      document.head.appendChild(s);
+    });
+  }
+  let dbPromise = null;
+  async function getDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = (async () => {
+      if (typeof initSqlJs === 'undefined') {
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js');
+      }
+      const SQLLib = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}` });
+      const db = new SQLLib.Database();
+      db.run(SEED_SQL);
+      return db;
+    })();
+    return dbPromise;
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  function renderSQL(out, results) {
+    if (!results || results.length === 0) { out.innerHTML = '<span class="run-status">&#10003; Statement executed successfully. No rows returned.</span>'; return; }
+    const r = results[results.length - 1];
+    let h = '<table><thead><tr>';
+    r.columns.forEach(c => h += '<th>' + escapeHtml(c) + '</th>');
+    h += '</tr></thead><tbody>';
+    r.values.forEach(row => { h += '<tr>'; row.forEach(v => h += '<td>' + escapeHtml(v===null?'NULL':String(v)) + '</td>'); h += '</tr>'; });
+    h += '</tbody></table><div class="run-status" style="margin-top:6px;">&#10003; ' + r.values.length + ' row(s)</div>';
+    out.innerHTML = h;
+  }
+  async function runCell(cell) {
+    const code = cell.querySelector('.run-code').value;
+    const out = cell.querySelector('.run-out');
+    const btn = cell.querySelector('.run-btn');
+    out.hidden = false; out.classList.remove('run-error');
+    out.innerHTML = '<span class="run-status">Loading SQLite engine&hellip;</span>';
+    btn.disabled = true;
+    try {
+      const db = await getDB();
+      renderSQL(out, db.exec(code));
+    } catch (e) {
+      out.classList.add('run-error');
+      out.textContent = "Error: " + (e.message || e);
+    } finally {
+      btn.disabled = false;
+      try { out.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    }
+  }
+  function autosize(ta){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight+2,180)+'px'; }
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.run-cell').forEach(cell => {
+      const ta = cell.querySelector('.run-code');
+      autosize(ta); ta.addEventListener('input', () => autosize(ta));
+      ta.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCell(cell); } });
+      cell.querySelector('.run-btn').addEventListener('click', () => runCell(cell));
+    });
+  });
+})();
+</script>
+
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const slideNumberEl = document.getElementById('slideNumber');
+  const progressFill = document.getElementById('progressFill');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  let current = 0;
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function show(idx){
+    if (idx<0) idx=0; if (idx>=total) idx=total-1;
+    slides[current].classList.remove('active');
+    slides[idx].classList.add('active');
+    current = idx;
+    slideNumberEl.textContent = `${pad(current+1)} / ${pad(total)}`;
+    progressFill.style.width = `${((current+1)/total)*100}%`;
+    prevBtn.disabled = current===0; nextBtn.disabled = current===total-1;
+    slides[idx].scrollTop = 0;
+  }
+  function next(){ show(current+1); } function prev(){ show(current-1); }
+  document.addEventListener('keydown', e => {
+    if (e.target && e.target.classList && e.target.classList.contains('run-code')) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return;
+    }
+    if (e.key==='ArrowRight'||e.key==='PageDown'||e.key===' ') { e.preventDefault(); next(); }
+    else if (e.key==='ArrowLeft'||e.key==='PageUp') { e.preventDefault(); prev(); }
+    else if (e.key==='Home') { e.preventDefault(); show(0); }
+    else if (e.key==='End') { e.preventDefault(); show(total-1); }
+  });
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+  slideNumberEl.textContent = `${pad(1)} / ${pad(total)}`;
+  progressFill.style.width = `${(1/total)*100}%`;
+  prevBtn.disabled = true;
+})();
+</script>
+
+</body>
+</html>
